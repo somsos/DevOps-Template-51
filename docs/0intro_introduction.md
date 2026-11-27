@@ -4,62 +4,91 @@
   - [Resume](#resume)
     - [Overall features](#overall-features)
   - [Terminology](#terminology)
-  - [The general idea](#the-general-idea)
+  - [How it works in general](#how-it-works-in-general)
   - [folder-file-naming conventions](#folder-file-naming-conventions)
   - [Folder structure capture list description](#folder-structure-capture-list-description)
+  - [Backend](#backend)
+    - [Introduction](#introduction)
+    - [Why I Chose Spring](#why-i-chose-spring)
+    - [How it works the hexagonal architecture](#how-it-works-the-hexagonal-architecture)
+    - [How to run project](#how-to-run-project)
+      - [In developer mode](#in-developer-mode)
+  - [Frontend](#frontend)
+    - [Why I choose Angular](#why-i-choose-angular)
+    - [modularity through components](#modularity-through-components)
 
 ## Resume
 
-T51 is a portable, ready-to-use, self-hosted, either with or without internet
-one command installation, and open-source DevOps project, which can work as a
-productive single host environment, or an acceptance stage environment to build
-and select production docker images candidates, to publish them in a docker
-registry, as part of a Kubernetes setup. It can be seen here that the project
-is planned to give a second step, I remove some elements in the graph of bellow
-to keep it simple.
+T51 is a pre-configured Self-hosted PaaS setup with Jenkins, Gitea, Nexus, and
+docker register to build a full application, using Java, Angular and Postgres,
+with pre-installed pipelines e.g., deploy and rollback for each of the 3 layers.
+
+It can be used as a productive single host environment, or an acceptance stage
+environment to build and upload docker images candidates to a docker registry,
+as part of a Kubernetes setup, this last case of use, it can be seen below, as a
+planned step to give in the future.
 
 ![Next setup proposal](./img/graph-next-setup-proposal.png)
 
+By its design has the possibility to be installed by being online or offline. In
+online it uses third-part services as maven, node, docker. And in Offline, for it
+just uses files in the filesystem.
+
 The project is composed of the following sub-projects.
 
-1. Essentials: Docker compose, Nginx as a reverse-proxy.
-2. DevOps: Jenkins, Gitea, Nexus.
+1. Essentials: Docker compose and a Nginx service as a reverse-proxy.
+2. DevOps: Jenkins, Gitea and Nexus.
 3. Database: Postgres and Liquibase for a Evolutionary Database Design.
 4. Backend: A RESFul service using Spring boot with Hexagonal architecture.
 5. Frontend: Angular with a modularity through components.
 
-Here a little more detailed inter-connections the setup has, so the different
+The whole project tries to use methodologies, architectures and good practices
+as closed possible as described in the following books:
+
+1. Get Your Hands Dirty on Clean Architecture by Tom Hombergs
+2. Spring Boot and Angular Hands-on full stack by Devlin Basilan and Seiji Ralph
+3. Continuous Delivery Pipelines by Dave Farley.
+4. Spring in Action, 6Ed by Craig Walls
+5. Clean Code by Robert C. Martin
+6. Code That Fits in Your Head by C. Martin
+7. articles of Martin Fowler's blog
+
+Here is a little more detailed inter-connections the setup has, so the different
 tools can work together.
 
 ![Next setup proposal](./img/graph-setup-connections.png)
 
-For example, we have pre-builded deploy and rollback pipelines for Database,
-Backend and Frontend, that are automatically triggered when we push to
-repository in Gitea, and other similar pipelines.
-
 ### Overall features
 
-Resume of the available pipelines, between them are:
+The more important pipelines are:
 - Deploy and Rollback Backend
 - Deploy and Rollback Frontend
-- Deploy and Rollback Database Migration.  
+- Deploy and Rollback Database Migration.
 
 ![pipelines workflow](./img/graph-pipelines-workflow-general.png)
 
+Bellow I show an example of how the it works the deploy backend pipeline, others
+pipelines have a similar flow.
 
-An example of how the deploy-backend pipeline works, other pipelines have a
-similar flow.
-![pipelines workflow](./img/graph-pipelines-workflow-details.png)
+![common pipelines workflow](./img/graph-pipelines-workflow-details.png)
 
 
 Proposed workflow using github flow strategy.
 ![workflow using github flow strategy](./img/graph-github-flow.png)
 
+Also we have other pipelines as the below, showing that any developer who knows
+the basics of bash, jenkins, docker, can add any kind of pipelines.
+
+- Database Back-ups and restores
+- Docker registry actions as publish and deleting
+- Docker actions as restarts and stops
+
+
 
 ## Terminology
 
-First, the project is not trying to invent anything new, it just apply already
-well known concepts and tools, Here is a list of these applied terms.
+The project is not trying to invent anything new, it just applies already well
+known concepts,tools and methodologies, Here is a list of these applied terms.
 
 - `PaaS`: (Platform as a Service) It's a cloud computing model that provides a
   complete, managed environment for developers to build, test, deploy, and
@@ -92,39 +121,40 @@ well known concepts and tools, Here is a list of these applied terms.
   complexities caused by branching, because the main objective of a branch is to
   hide details and isolate a change from others changes, so I prefer a strategy
   of a single `Trunk/Master branch` and make small changes and continuously
-  evaluate them,
+  evaluate them.
 
-- `Evolutionary Database Design` based on this article
-  [evoDB](https://martinfowler.com/articles/evodb.html), this methodology allows
-  a database design to evolve, and being versioned as an application develops
-  important capabilities for agile methodologies as DevOps and CasC philosophy.
+- [Evolutionary Database Design by Martin Fowler](https://martinfowler.com/articles/evodb.html)
+  This is one of the best well known methodologies to include the changes in a
+  database schema inside a DevOps and CasC philosophy.
 
 - `Decouple how it's built and how it's run`: In the case of this project, it's
   proposed to have 2 parts, a unique server docker setup to build, test and
   select the release docker images candidates, and a multi-server Kubernetes
   setup to deploy the selected production candidates, but this last part it's
-  outside of the scope of this project.
+  outside of the scope of this project (for now).
 
 - `Developing Environments`: These ones include necessary developer tools, like
   automated tests, compilers, detailed logging, etc.
 
 - `Running Environments` Production can fit in this category, which we just
-  include the necessary tools to run the application
+  include the necessary tools to run the application.
 
 
-## The general idea
+## How it works in general
 
-A main part of the project are the repositories, because they are taken as the
-central state of the project, whatever is in the main branch of the repository,
-is what is deployed, so when we push a commit, it happens a deploy, or if we
-need a rollback, we apply a git revert or we start a pipeline to delete the last
-pushed commit.
+Absolute all changes are saved in the repository, and the repositories are the
+central part are the project, because they are taken as the central state of the
+project, whatever is in the main branch of the gitea repository is what is
+deployed, in other words every time we push a commit, it happens a deploy or a
+rollback.
 
 A pipeline follows the next execution path, to explain it I will use the Backend
 deploy, because for the other ones follows a pretty similar path.
 
-**1. Jenkins UI:** Using the JCasC it's declared a pipeline, which just binds a
+**1. Jenkins UI:** Using the JCasC a pipeline declared, which just binds a
 webhook with the necessary scripts, in the workspace directory.
+
+> These files can be found in ./setup/jenkins/casc/job_---.yaml
 
 ```bash
 pipelineJob('Backend-Deploy')
@@ -132,6 +162,7 @@ pipelineJob('Backend-Deploy')
   # http://jenkins/generic-webhook-trigger/invoke?token=t51back-deploy
   triggers ... genericTrigger ... token("t51back-deploy")
   stages {
+     # Jenkins's pipelines run scripts in the ./workspace directory 
     stage('1/3: Download') ... 1bd-download.sh
     stage('2/3: Build image') ... 2bd-build-image.sh
     stage('3/3: Deploy') ... 3bd-deploy.sh
@@ -139,23 +170,41 @@ pipelineJob('Backend-Deploy')
 
 **2. Gitea repository and workspace directory:** To be easy to test the scripts
 used in the jenkins pipelines, I have them in a bound volume, so I can run them
-in the shell either of docker host or the jenkins container.
+in both shells either docker host or containers.
+
+> These files can be found in ./workspace/---/---.sh
 
 ```bash
 # Download from repository
 git clone --branch main ssh:.../t51devops.git  /t51
 git clone --branch main ssh:...../t51back.git  /t51/app/back/source
+```
 
+Then I rely in the dockerfile configurations, to define under what conditions
+the build and deploy commands are going to happen
+
+> These files can be found in with a postfix ---.dockerfile and these can make
+> use of ---.entrypoint.sh as the container starting point.
+
+```bash
 # Build
-# At this point we already downloaded all the dependencies, as compose.yml,
-# dockerfile, Java source code, etc.
 docker compose build back
-#   
+```
 
+> To configure how the app is going to be deployed I rely in the files
+> docker-compose.yml, for example, define environment variables, ports, etc.
 
+```bash
 # Deploy
 docker compose up -d  back
+```
 
+Important to notice/remember the previous docker commands happen inside the 
+jenkins pipelines and/or ./workspace/---/---.sh scripts, so we can continue
+doing stuff like checking the correct start through reading the application
+logs.
+
+```bash
 # Check start
 MESSAGE_BACK_STARTED="Started AdapterApplication in"
 MESSAGE_BACK_FAILED_1="Application run failed"
@@ -164,47 +213,6 @@ while read line; do
   if $line ~= $MESSAGE_BACK_FAILED_1; echo "Error." ; exit 1  ; end
 done < <(docker logs -f back)
 ```
-
-
-
-
-->  -> docker.socket
-
-
-1. host shell -> docker compose up back_utils unitary_tests
-2. docker compose -> define configuration as ports, dockerfile, entrypoint, etc.
-3. dockerfile -> defines the how to build and run the service.
-4. entrypoint -> This run on the start up of the container, 
-5. Service -> 
-
-
-
-but we have two different environments, when we run it
-in the docker host, and when we run it in a container. The differences are:
-
-- localhost environment
-  - We can as always in a local machine, nothing really changes, just having in
-    consideration some details like spring and angular profiles, but nothing
-    special.
-
-- containerized environments
-  - As I'm using a containerized setup we can use this setup on any machine
-    including.
-      - **localhost**: We can test our changes using the devops pipelines, which
-        is recommendable because one thing is how it behaves in a developer
-        machine, which can have unconsidered states, making the unitary tests
-        unreliable, but if we use the pipelines we have a more consistent state
-        and even the possibility to start the app from zero.
-      - **stage**: 
-
-- Container
-  - When we run the docker compose command in an container, I assume is for a
-    pipeline flow, so I download the code form the repository.
-
-- Stage
-  - 
-
-
 
 ## folder-file-naming conventions
 
@@ -266,9 +274,9 @@ in the docker host, and when we run it in a container. The differences are:
   as a CasC philosophy is being followed, this requires of several files, each
   one defining a specific part, as are the `.dockerfile` and `entrypoint` files
   e.g..
-    - `jenkins/casc/`: Jenkins has it's own CasC plugin, so the required files
-      are saved here.
-    - `jenkins/vol-jenkins_home/`: I prefer the `bind mounts`, at least for
+    - `setup/jenkins/casc/`: Jenkins has it's own CasC plugin, so the required
+      files are saved here.
+    - `setup/gitea/vol-data/`: I prefer the `bind mounts`, at least for
       creating the setup, it makes easier some tasks, but I think there would
       not be a problem to pass them to named volumes.
 
@@ -331,20 +339,15 @@ capture of all the project files, to give a more visual explication.
 │   │   ├── docker-ce_29.5.3-1~ubuntu.24.04~noble_amd64.deb
 │   │   ├── docker-ce-cli_29.5.3-1~ubuntu.24.04~noble_amd64.deb
 │   │   └── docker-compose-plugin_5.1.4-1~ubuntu.24.04~noble_amd64.deb
-│   ├── 0dep_data.md # Useful info. for developers of this folder.
+│   ├── pre_initialized_nexus_mvn_npm.tar.xz # A nexus volume pre-initialized with pre-downloaded nexis, npm etc dependencies.
 │   ├── IMAGE_CURL.tar # all the IMAGE_***.tar files are docker images, so we can load them from the filesystem and not from internet, all this images names and version are declared in the .env file.
 │   ├── IMAGE_***.tar
 │   └── pre_initialized_nexus_mvn_npm.tar.xz # A nexus instance with maven and node dependencies already downloaded.
 ├── docs # necessary files for the project documentation.
 │   ├── img # images and similar files that complement the documentation.
-│   ├── github-flow.drawio # Source of the diagram of the proposed GitFlow strategy.
-│   ├── github-flow.png # Same but in a portable format.
-│   ├── howTo***_***.md # introductory ordered documentation for developers.
-│   ├── MANIFEST.md # Set of core principles which guides the developing decisions.
-│   ├── pipelines-workflow.drawio # A graph of how the pipelines work.
-│   ├── setup-connections.drawio # A graph of how the different services are inter-connected
-│   ├── TODO.md # Personal list of pending activities.
-│   ├── uninstall.md # instructions to uninstall the project from the host.
+│   ├── ***/***.drawio # Source of the diagram of the proposed GitFlow strategy.
+│   ├── *intro_***.md # introductory ordered documentation for developers.
+│   ├── TODO.md # High level of list of pending tasks.
 │   └── what-I-learned.md # Notes of what I'm learning on the path.
 ├── setup # All the related to DevOps tooling and dependencies 
 │   ├── gitea
@@ -360,12 +363,13 @@ capture of all the project files, to give a more visual explication.
 │   │   └── gitea-entrypoint.sh # This script checks if the service has the correct state, e.g. if the repo t51back does not exists, uncompress  t51back.tar.xz and creates it.
 │   ├── jenkins
 │   │   ├── casc # Jenkins has it's own CasC strategy called JCasC, I just followed the Jenkins documentation.
-│   │   │   ├── users.yaml # This defines the user with one authenticates with.
+│   │   │   ├── users.yaml # This defines the user credentials to authenticate with.
 │   │   │   ├── plugins.txt # List of plugins to be pre-installed in Jenkins
 │   │   │   ├── # Here are all the pipelines for our app, so they are created on
-│   │   │   ├── # start up and we can save and version them.
-│   │   │   ├── # They just are like a user interface declarator and webhook binder,
-│   │   │   ├── # because all the logic is saved in bash shell scripts (.sh).
+│   │   │   ├── # the jenkins start up and we can save and version them.
+│   │   │   ├── # I Use them to bind the UI, a high-level script and webhook together,
+│   │   │   ├── # because more fine grain logic is saved in bash shell scripts in.
+│   │   │   ├── # workspace/***/***.sh
 │   │   │   ├── job_backend_deploy.yaml # It calls the necessary scripts to deploy the backend
 │   │   │   ├── job_Database-Backup.yaml # It calls the necessary scripts to create a database backup
 │   │   │   ├── job_Frontend-Rollback.yaml # It calls the necessary scripts to rollback the frontend.
@@ -395,40 +399,320 @@ capture of all the project files, to give a more visual explication.
 │   │   ├── check_start.sh
 │   │   ├── deploy.sh
 │   │   └── ...
-│   ├── 0_static
+│   ├── 0_static # static files used by the pipelines
 │   │   ├── badge_failing_tests.svg
 │   │   └── badge_successful_tests.svg
-│   ├── Backend-Deploy-v1
+│   ├── Backend-Deploy
 │   │   ├── 1
 │   │   ├── 2
-│   │   ├── ...N # Logs of each execution of this pipeline
-│   │   ├── 1bd-download.sh
-│   │   ├── 2bd-build-image.sh
-│   │   └── 3bd-deploy.sh
+│   │   ├── ...N # Generated logs and used files on each pipeline execution.
+│   │   └── 3bd-deploy.sh # fine grained pipeline instructions for back deploy
 │   ├── Backend-Rollback
-│   │   ├── 1br-download.md
-│   │   ├── 2br-backup-and-delete-last-commit.sh
-│   │   ├── 3br-download-again.md
-│   │   ├── 4br-build-image.md
-│   │   └── 5br-deploy.md
+│   │   ├── ...
 │   ├── Backend-Tests
-│   │   ├── 1bd-download.md
-│   │   └── 2bt-run-unitary-tests.sh
 │   ├── Database-Backup
-│   │   ├── 1-backup.sh
-│   │   ├── backup_2_2026-07-01_17-50-01.sql
-│   │   └── backup_3_2026-07-01_17-51-55.sql
-│   ├── Database-Deploy-v1
-│   ├── Database-Restore
-│   ├── Database-Rollback-v1
-│   ├── Docker-Commands
-│   ├── Frontend-Deploy-v1
-│   ├── Frontend-Rollback
-│   ├── Image-actions
-│   └── Registry-actions
-│   └── README_devops.md
+│   ├── Frontend-Deploy
+│   └── ...
 ├── docker-compose.yml # Main compose file, import others compose.yml files
 ├── install.sh # script to install and initialize all the project.
 └── README.md # Documentation entrypoint that makes reference to other docs.
 ```
+
+
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+
+
+## Backend
+
+
+
+### Introduction
+
+This project is intended to be used as a template for future projects. The
+main focus is to provide a pre-built architecture and common features, so
+the next project I build won’t start it from zero, and I can take advantage of
+at least the architecture, and copy and paste some code snippets.
+
+
+The idea is to follow a specific architecture and patterns from a specific source
+as faithfully as possible, in this case, the book *Get Your Hands Dirty on Clean Architecture by Tom Hombergs*.
+This way, if several people work on the same code, they won’t depend on
+individuals who might not be available for consultation, but rather on defined
+sources and guides, which are much more likely to remain part of the company's
+resources. This allows new developers to integrate or replace others using the
+same foundation.
+
+### Why I Chose Spring
+
+**DI and IoC**: Dependency Injection (DI) makes it easier to apply Inversion of
+Control (IoC), which is an essential part of the family of architectures
+based on Clean Architecture by Robert C. Martin, such as Hexagonal Architecture.
+
+**Mature Tools**: Tools like Maven, JUnit, and Hibernate have proven over the
+years to be a good fit for enterprise applications. Many developers are already
+familiar with them, and there is also a factor of inertia, we can’t just
+rebuild projects using new and possibly better tools. We need to keep existing
+projects running. These tools focus on features developers really need, such as
+modules, libraries, and repositories.
+
+**Reuse of Knowledge**: In my experience, many tools imitate each other in how
+they work, making them similar, for example, ASP.NET MVC Core, NestJS, Angular,
+Android Dagger, etc. This allows us to reuse knowledge rather than re-learn how
+to do the same things. So, we can focus on improving and adding features the
+client requires. Reusing code is often very difficult, but reusing knowledge is
+easier and more available.
+
+
+### How it works the hexagonal architecture
+
+As I mentioned in the introduction, I'm doing my best to follow the architecture
+defined in the book *Get Your Hands Dirty on Clean Architecture by Tom Hombergs*.  
+However, it's important to understand that there are different ways to apply
+this architecture, mostly depending on the size of the project. In my case, I’m
+following an approach suitable for a medium-sized project. mainly because I have 
+limited time.
+
+From the perspective of entities, I’m following this diagram:
+
+![hexagonal architecture](./1_documentation/images/01_hexagonal_architecture_entities.png)
+
+From the perspective of artifacts, I’m following the second column of this
+diagram, which shows different ways to apply or evolve the project artifacts:
+
+![artifacts](./1_documentation/images/02_artifacts.png)
+
+The important part here is to keep the logic and domain independent of
+dependencies, because the core principle of hexagonal architecture is to
+separate the layers like an onion. The center of the onion is the domain and
+logic, which should not be aware of the existence of the outer layers.
+
+But theory and practice are not always the same. Here's a diagram of the actual
+architecture of this project. It doesn’t follow the book exactly, but the
+intention is not to be lazy or negligent. The goal is to meet deadlines and
+requirements, given the limited resources as time and knowledge.
+
+I'm also applying other well-known principles not mentioned in the main book,
+which are in another secondary books, and I believe will help make the project
+easier to maintain, evolve and include people who are not familiar with these
+authors.
+
+Here since the point of view of artifacts
+
+![my artifacts](./1_documentation/images/03_my-artifacts.png)
+
+Here since the point of view of entities
+
+![my hexagonal architecture](./1_documentation/images/04_my-architecture.png)
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+### How to run project
+
+#### In developer mode
+
+Set up the docker service if is not running
+
+```shell
+sudo systemctl start docker.socket docker
+```
+
+Setup a postgres service if there is not one
+
+```shell
+docker run --rm --name template_database \
+  -e POSTGRES_DB=jab_db_test \
+  -e POSTGRES_USER=jab_db_user \
+  -e POSTGRES_PASSWORD=jab_db_pass \
+  --network template-network \
+  --ip 173.100.1.101 \
+  -p 5001:5432 \
+  postgres:17.2-alpine3.21 -c log_statement=all
+```
+
+
+N, How to install the schema to local postgres instance.
+
+```shell
+liquibase update
+```
+
+
+N, Check if the it can connect, using the credentials of the file `.env` file.
+
+```bash
+psql -h 127.0.0.1 -p 5001 -U jab_db_user  -d jab_db_test
+```
+
+N, Get sure you have the internal dependencies in .m2
+
+```shell
+# ALL TOGETHER
+./back> mvn clean package install -DskipTests
+# OR BY PARTS
+./back/common> mvn clean package install -DskipTests
+./back/user> mvn clean package install -DskipTests
+./back/product> mvn clean package install -DskipTests
+./back/adapter> mvn clean package install -DskipTests
+```
+
+N, Start the project
+
+```shell
+mvn spring-boot:run -Dspring-boot.run.profiles=default,development
+
+# If using IDE, open the file `adapter/src/main/java/daj/adapter/AdapterApplication.java`
+# and it should show a "Run" button.
+```
+
+
+
+
+
+
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+
+
+
+
+
+
+
+## Frontend
+
+### Why I choose Angular
+
+Reuse of Knowledge: As an object-oriented programmer, over time, one gets used
+to the mental model of objects and their relationships, this same model can be
+applied in Java, C#, TypeScript, C++, etc. Using frameworks that are similar to
+each other, like rhw use of IoC through DI, which reduces the learning curve and
+allows programmers to take greater advantage of their existing experience.
+
+Modules: Angular provides an official and well-defined way to manage modules,
+making easier to create loosely coupled code and establish a common workflow
+for the team. At the end, a module only needs to be plugged in via its routes
+and implement the interfaces required by other modules.
+
+Maturity: Even though there are more performant and modern frameworks out there,
+the inertia of Angular and React can't be ignored. Many projects have already
+been started with these frameworks, and developers have already learned them.
+These projects can't simply be rewritten or relearned just to do the same things
+with different tools. What’s more important is to extend and refactor existing
+projects, build more client features, and master the tools we already know.
+
+### modularity through components
+
+I'm following the same approach as was described in the book Get Your Hands
+Dirty on Clean Architecture by Tom Hombergs in the chapter modularity through
+components, where below can see the basic principles.
+
+![component based architecture](./img/front/01_component-based_architecture.png)
+
+Here a more specific example.
+
+![component real example](./img/front/02_component_real_example.png)
+
+The important thing here is to always keep in mind what the modules can and
+cannot expose. If there is a dependency between modules, it should only happen
+through interfaces stored in another public module component space or at a
+higher level of the module.
+
+Because the book is based on how Java Spring works, I have made a few small
+adjustments in this application so it aligns better with the way Angular works.
+
+- Instead of using a package or a folder name "api," I use "externals", because
+  I believe it's more expressive for someone without context or background,
+  making the intended use of this type of architecture clearer.
+
+- The whole application works similarly to a component, but instead of calling
+  it externals, I call it 0commons. This serves as an intermediate layer for
+  dependencies. In other words, instead of components depending on each other,
+  all they depend on 0commons, making relationships less complex and easier to
+  understand.
+
+Here is part of the object relation diagram (some parts are finished, others are
+pending) of this app to show a summary of the organization of the architecture.
+Other modules should follow the same structure.
+
+![My component based architecture approach](./img/front/03_components-and-0commons-component.png)
+
 

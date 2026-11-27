@@ -99,11 +99,11 @@ curl -sSf -m 3 -I https://www.google.com >/dev/null 2>&1 && echo "There's intern
 # for this we do not need buildX
 
 # Ubuntu
-cd $HOST_P_ROOT/dep_data/docker_installer_ubuntu24
-sudo dpkg -i containerd.io_2.4.2-3~ubuntu.24.04~noble_amd64.deb \
-  docker-ce_29.9.3-1~ubuntu.24.04~noble_amd64.deb \
-  docker-ce-cli_29.9.3-1~ubuntu.24.04~noble_amd64.deb \
-  docker-compose-plugin_5.7.0-1~ubuntu.24.04~noble_amd64.deb
+cd $HOST_P_ROOT/dep_data/docker_installer_ubuntu26
+sudo dpkg -i ./containerd.io_2.4.2-4~ubuntu.26.04~resolute_amd64.deb \
+    ./docker-ce-cli_29.10.1-1~ubuntu.26.04~resolute_amd64.deb \
+    ./docker-ce_29.10.1-1~ubuntu.26.04~resolute_amd64.deb \
+    ./docker-compose-plugin_5.8.0-1~ubuntu.26.04~resolute_amd64.deb
 
 
 

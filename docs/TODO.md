@@ -1,13 +1,16 @@
 # ToDo
 
 ## Doing (The upper top is the current task)
-
-- [ ] back and front and maybe DB, Put again the documentation
+- [ ] Check if it's viable to create the ssl/https offline test with pebble,
+  it seems that it will work because when I tried without internet it tried to
+  connect, but I'm not sure.
+  - https://claude.ai/chat/69390065-faf3-4b67-969b-56dabad87618
 
 - [ ] Update Java to avoid security issuie https://calif.io/java4shell
     grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E '^(avx512f|avx512bw|avx512vbmi|bmi2)$'
 
-- [ ] Update nginx to avoid new vulneravility.
+- [ ] Update nginx to avoid new vulnerability.
+   - [ ] Check Nginx new vulnerability
     
 - [ ] Fix Registry-actions
 - [ ] Complete docs of "Check Docker-Commands pipeline"
@@ -451,6 +454,7 @@ posible.
   - [X] Debian13
   - [X] Ubuntu24
   - [X] Fedora44 (is more for development).
+- [X] back and front and maybe DB, Put again the documentation together
 
 
 
