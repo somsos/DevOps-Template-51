@@ -698,47 +698,57 @@ function start_app_database_service_and_install_schema {
 
 function start_app_backend_service {
     is_env_file_loaded_or_exit_with_error
-    LOGS_FILE="./app/back/backend_installation.log"
-    BACK_URL="http://api.$MY_DOMAIN"
+    local BACK_LOGS_FILE="./app/back/backend_installation.log"
+    local BACK_URL="http://api.$MY_DOMAIN"
     if docker compose ps --services --filter "status=running" | grep -q "^back$"; then
         echo "[INFO] Backend already available on \"$BACK_URL/swagger-ui/index.html\"."
         return
     fi
 
     # CAREFUL: duplicated code in workspace/0_scripts/build_image.sh and setup/install_functions.sh
-    echo "[INFO] Building and starting backend service, logs in $LOGS_FILE"
-    docker compose --progress plain build back &> $LOGS_FILE
+    echo "[INFO] Building backend service, logs in $BACK_LOGS_FILE"
+    docker compose --progress plain build back &> $BACK_LOGS_FILE
 
     echo "[INFO] Starting backend service"
-    docker compose --progress plain up -d --wait --wait-timeout 240 --pull never back &> $LOGS_FILE
+    docker compose --progress plain up -d --pull never back &>> "$BACK_LOGS_FILE"
+    docker compose logs -f --no-color --timestamps back >> "$BACK_LOGS_FILE" 2>&1 &
+    local LOGS_PID=$!
     
-    until curl -I --retry 5 --retry-max-time 30 $BACK_URL > /dev/null 2>&1; do
+    echo "[INFO] Checking backend endpoint $BACK_URL/test"
+    until curl -I --retry 5 --retry-max-time 5 $BACK_URL/test > /dev/null 2>&1; do
         echo "[INFO] Waiting for App Backend to be up..."
         sleep 3
     done
+    kill "$LOGS_PID" 2>/dev/null
+
     echo "[INFO] URL available: $BACK_URL"
 }
 
 function start_app_frontend_service {
     is_env_file_loaded_or_exit_with_error
-    LOGS_FILE="./app/front/frontend_build.log"
-    FRONT_URL="http://$MY_DOMAIN"
+    local FRONT_LOGS_FILE="./app/front/frontend_installation.log"
+    local FRONT_URL="http://$MY_DOMAIN"
 
     if docker compose ps --services --filter "status=running" | grep -q "^front$"; then
         echo "[INFO] Frontend already available on \"$FRONT_URL\"."
         return
     fi
 
-    echo "[INFO] Building frontend service, logs in $LOGS_FILE"
-    docker compose --progress plain build front &> $LOGS_FILE
+    echo "[INFO] Building frontend service, logs in $FRONT_LOGS_FILE"
+    docker compose --progress plain build front &> $FRONT_LOGS_FILE
 
     echo "[INFO] Starting frontend service"
-    docker compose --progress plain up -d --wait --wait-timeout 240 --pull never front &> $LOGS_FILE
+    docker compose --progress plain up -d --pull never front &>> "$FRONT_LOGS_FILE"
+    docker compose logs -f --no-color --timestamps front >> "$FRONT_LOGS_FILE" 2>&1 &
+    local LOGS_PID=$!
 
+    echo "[INFO] Checking frontend endpoint $FRONT_URL"
     until curl -I --retry 5 --retry-max-time 30 $FRONT_URL > /dev/null 2>&1; do
         echo "[INFO] Waiting for App Frontend to be up..."
         sleep 3
     done
+    kill "$LOGS_PID" 2>/dev/null
+
     echo "[INFO] URL available: $FRONT_URL"
 }
 

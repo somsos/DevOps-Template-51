@@ -559,26 +559,28 @@ Here since the point of view of entities
 Set up the docker service if is not running
 
 ```shell
-sudo systemctl start docker.socket docker
+sudo systemctl start containerd.service docker.socket docker.service docker
 ```
 
 Setup a postgres service if there is not one
 
 ```shell
-docker run --rm --name template_database \
-  -e POSTGRES_DB=jab_db_test \
-  -e POSTGRES_USER=jab_db_user \
-  -e POSTGRES_PASSWORD=jab_db_pass \
-  --network template-network \
-  --ip 173.100.1.101 \
-  -p 5001:5432 \
-  postgres:17.2-alpine3.21 -c log_statement=all
+docker run --rm --name dev1db1cont \
+  -e POSTGRES_DB=dev1db \
+  -e POSTGRES_USER=dev1user \
+  -e POSTGRES_PASSWORD=dev1pass \
+  --network t51Net \
+  --ip 172.30.0.50 \
+  -p 5003:5432 \
+  postgres:18.6-trixie -c log_statement=all
 ```
 
 
 N, How to install the schema to local postgres instance.
 
 ```shell
+cd app/db/source
+# Check the credentials match
 liquibase update
 ```
 
@@ -586,13 +588,15 @@ liquibase update
 N, Check if the it can connect, using the credentials of the file `.env` file.
 
 ```bash
-psql -h 127.0.0.1 -p 5001 -U jab_db_user  -d jab_db_test
+psql -h 127.0.0.1 -p 5003 -U dev1user  -d dev1db
+\dt
 ```
 
 N, Get sure you have the internal dependencies in .m2
 
 ```shell
 # ALL TOGETHER
+cd app/back/source
 ./back> mvn clean package install -DskipTests
 # OR BY PARTS
 ./back/common> mvn clean package install -DskipTests
@@ -604,6 +608,9 @@ N, Get sure you have the internal dependencies in .m2
 N, Start the project
 
 ```shell
+# check that the credential match in 
+# app/back/source/adapter/src/main/resources/application-development.properties
+cd app/back/source/adapter
 mvn spring-boot:run -Dspring-boot.run.profiles=default,development
 
 # If using IDE, open the file `adapter/src/main/java/daj/adapter/AdapterApplication.java`

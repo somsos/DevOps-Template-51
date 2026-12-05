@@ -131,12 +131,7 @@ sudo dnf remove -y docker-buildx-plugin
 
 
 # SUSE
-# cd $HOST_P_ROOT/dep_data/docker_installer_suse2026
-# sudo transactional-update pkg install \
-#   ./containerd.io-1.7.24-3.1.s390x.rpm \
-#   ./docker-ce-27.4.1-1.s390x.rpm \
-#   ./docker-ce-cli-27.4.1-1.s390x.rpm \
-#   ./docker-compose-plugin-2.6.0-3.s390x.rpm
+# sudo transactional-update pkg install ./....s390x.rpm 
 
 # Start Decker
 sudo systemctl enable --now docker

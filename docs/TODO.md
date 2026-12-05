@@ -1,17 +1,32 @@
 # ToDo
 
 ## Doing (The upper top is the current task)
+
+- [ ] Create last offline version
+  - [X] Create pre_initialized_nexus_mvn_npm.tar.gz for the new angular version
+  - [ ] Update t51devops.tar.xz
+
+
 - [ ] Check if it's viable to create the ssl/https offline test with pebble,
   it seems that it will work because when I tried without internet it tried to
   connect, but I'm not sure.
   - https://claude.ai/chat/69390065-faf3-4b67-969b-56dabad87618
+
+
 
 - [ ] Update Java to avoid security issuie https://calif.io/java4shell
     grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E '^(avx512f|avx512bw|avx512vbmi|bmi2)$'
 
 - [ ] Update nginx to avoid new vulnerability.
    - [ ] Check Nginx new vulnerability
-    
+
+
+
+- [ ] In `front.dockerfile` in *npx ng build -c production --configuration=development*
+  remove the conf...=dev... because I temporally added it, to avoid the error of
+  "bundle initial exceeded maximum budget"
+
+
 - [ ] Fix Registry-actions
 - [ ] Complete docs of "Check Docker-Commands pipeline"
 
@@ -455,6 +470,7 @@ posible.
   - [X] Ubuntu24
   - [X] Fedora44 (is more for development).
 - [X] back and front and maybe DB, Put again the documentation together
+- [X] Update angular because it's giving errors because some deprecated deps
 
 
 

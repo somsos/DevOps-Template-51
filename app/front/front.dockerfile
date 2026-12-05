@@ -68,7 +68,7 @@ ARG BACK_URL
 RUN test -n "$BACK_URL" || (echo "ERROR: BACK_URL required." && exit 1)
 RUN sed -i "s|__BACK_URL__|${BACK_URL}|g" src/environments/environment.ts
 
-RUN npx ng build -c production
+RUN npx ng build -c production --configuration=development
 
 
 #

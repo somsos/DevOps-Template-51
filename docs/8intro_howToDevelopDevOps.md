@@ -11,7 +11,8 @@
     - [Extraction](#extraction)
     - [Todos los archivos y carpetas](#todos-los-archivos-y-carpetas)
     - [How to create a file IMAGE\_...tar](#how-to-create-a-file-image_tar)
-  - [How is pre\_initialized\_nexus\_mvn\_npm.tar.xz created](#how-is-pre_initialized_nexus_mvn_npmtarxz-created)
+  - [How to create nexus-pre-initialized.tar.xz](#how-to-create-nexus-pre-initializedtarxz)
+  - [How to create pre\_initialized\_nexus\_mvn\_npm.tar.xz](#how-to-create-pre_initialized_nexus_mvn_npmtarxz)
   - [Create compressed file for create a repo in gitea](#create-compressed-file-for-create-a-repo-in-gitea)
 
 
@@ -163,6 +164,7 @@ function create_top_tar {
         echo "error: .env.example file not found"
         return 1
     fi
+    rm -rfv .env # If the file exists can cause errors
 
     cd $T51_SOURCE_FILES
 
@@ -276,21 +278,6 @@ wget https://download.docker.com/linux/fedora/44/x86_64/stable/Packages/docker-c
 wget https://download.docker.com/linux/fedora/44/x86_64/stable/Packages/docker-compose-plugin-5.7.0-1.fc44.x86_64.rpm
 
 
-
-# cd ./dep_data/docker_installer_suse
-# wget https://download.docker.com/linux/sles/15/s390x/stable/Packages/containerd.io-1.7.24-3.1.s390x.rpm
-# wget https://download.docker.com/linux/sles/15/s390x/stable/Packages/docker-ce-27.4.1-1.s390x.rpm
-# wget https://download.docker.com/linux/sles/15/s390x/stable/Packages/docker-ce-cli-27.4.1-1.s390x.rpm
-# wget https://download.docker.com/linux/sles/15/s390x/stable/Packages/docker-compose-plugin-2.6.0-3.s390x.rpm
-
-
-
-# And to create the pre_initialized_nexus_mvn_npm.tar.xz file, just compress
-# the  nexus volume in a desired state.
-cd ./setup/nexus/vol-data
-test -f ./etc/nexus.properties && echo "[OK] Continue" || echo "WARN: seems the wrong path"
-tar czf ../../../dep_data/pre_initialized_nexus_mvn_npm-2.tar.gz .
-
 # It's IMPORTANT to use the path "./*" because otherwise it will keep the paths
 # in the compressed file, making it confusing for who uncompress it, so this
 # way the files will be in the root.
@@ -298,7 +285,7 @@ cd ./dep_data
 
 # Compress
 mkdir -v ../temp/
-tar cJf - ./* | split -b 1900M - ../temp/offlineDeps.tar.xz.
+tar --exclude='toUpload' cJf - ./* | split -b 1900M - ../temp/offlineDeps.tar.xz.
 mv -v ../temp/* ./toUpload
 rmdir -v ../temp
 ```
@@ -308,6 +295,20 @@ rmdir -v ../temp
 ```sh
 cat offlineDeps.tar.xz.a* | tar xJf - -C .
 ```
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
 
 
 
@@ -368,7 +369,7 @@ docker save --output <path/file.tar> <IMAGE_NAME>`
 
 -->
 
-## How is pre_initialized_nexus_mvn_npm.tar.xz created
+## How to create nexus-pre-initialized.tar.xz
 
 First we need to go to nexus services and make sure or change that admin user
 has the default values. So the install.sh script can change the credentials, for
@@ -390,6 +391,83 @@ tar -cJf $T51_ROOT/dep_data/pre_initialized_nexus_mvn_npm.tar.xz .
 ```
 
 
+
+
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+## How to create pre_initialized_nexus_mvn_npm.tar.xz
+
+```bash
+# Decide if remove the current folder "setup/nexus/vol-data"
+du -sh ./setup/nexus/vol-data
+# ~364M	. 
+# Remove: rm -rfv setup/nexus/vol-data | tail && mkdir -v setup/nexus/vol-data
+
+# Uncompress the file setup/nexus/nexus-pre-initialized.tar.xz
+tar -xf ./setup/nexus/nexus-pre-initialized.tar.xz -C ./setup/nexus/vol-data
+
+# Start the nexus service
+test -f setup/nexus/vol-data/db/nexus.mv.db && echo "OK" || echo "Error, somethings is missing"
+docker compose up -d nexus
+
+# Get sure that the 
+cat .env | grep -E "MY_USER=|MY_PASS="
+# MY_USER=admin
+# MY_PASS=admin123
+
+# Temporally comment the first block, to avoid create the new user and delete thw old one.
+cat setup/nexus/nexus-entrypoint.sh | grep -E "if_new_credentials_work_stop_config|if_old_credentials_do_not_work_exit_failing_conf|create_new_user_with_admin_privileges|delete_default_admin_user"
+#if_new_credentials_work_stop_configuration
+#if_old_credentials_do_not_work_exit_failing_conf
+#create_new_user_with_admin_privileges
+#delete_default_admin_user
+
+
+# Start the configurator
+docker compose run --rm nexus_configurator
+
+# Check that the repos conf is correct loking like the output example below
+curl -s -u "admin:admin123" http://172.30.0.215:8081/service/rest/v1/repositories | grep -o '"name" *: *"[^"]*"'
+# TODO: delete nuget-* repositories that are created by default (nuget = C# repos)
+# "name" : "maven-releases"
+# "name" : "maven-snapshots"
+# "name" : "maven-central"
+# "name" : "maven-public"
+# "name" : "npm-proxy"
+# "name" : "npm-hosted"
+# "name" : "npm-public"
+# "name" : "docker-hosted"
+# "name" : "public-files"
+
+
+# Download the required dependencies
+docker compose build --no-cache back
+docker compose build --no-cache back_utils
+docker compose run --rm back_utils unitary_tests
+docker compose build --no-cache front
+
+# Check again the size of nexus-volume, it should be bigger
+du -sh ./setup/nexus/vol-data
+# 720M
+
+# Create the file with the new dependencies
+cd ./setup/nexus/vol-data
+test -f ./etc/nexus.properties && echo "OK" || echo "ERROR"
+tar czf ../../../dep_data/pre_initialized_nexus_mvn_npm.tar.gz .
+```
 
 
 

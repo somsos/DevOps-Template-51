@@ -28,18 +28,20 @@ TEST_TYPE="$1"
 # TEST_RESULT
 echo "[MAIN] Start running unitary tests."
 
-if [[ "$TEST_TYPE" == "unitary_tests" ]]; then
+if [ "$TEST_TYPE" = "unitary_tests" ]; then
     echo "[MAIN] Running unitary tests."
     mvn test -Dspring.profiles.active=test
     TEST_RESULT=$?
 fi
 
 # if TEST_TYPE starts with "mvn" then means the user is given a mvn commnad so we execute it directly
-if [[ "$TEST_TYPE" == mvn* ]]; then
-    echo "[MAIN] Running mvn command: $TEST_TYPE"
-    $TEST_TYPE
-    TEST_RESULT=$?
-fi
+case "$TEST_TYPE" in
+    mvn*) 
+        echo "[MAIN] Running mvn command: $TEST_TYPE"
+        $TEST_TYPE
+        TEST_RESULT=$?
+        ;;
+esac
 
 echo "[MAIN] Finished running unitary tests with result: $TEST_RESULT."
 
@@ -47,4 +49,4 @@ echo "[MAIN] Finished running unitary tests with result: $TEST_RESULT."
 exit $TEST_RESULT
 
 
-echo "http://jenkins.mariomv-local.org/userContent/backend-tests-result.svg"
+echo "http://jenkins.example1-local.com/userContent/backend-tests-result.svg"

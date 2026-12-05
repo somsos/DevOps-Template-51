@@ -21,8 +21,10 @@ FROM $IMAGE_MVN AS dep_downloader
 # RUN apk add shadow # avoid this so we have less dependencies and necessities
 ARG USER_ID=1000
 ARG GROUP_ID=1000
-RUN addgroup -g ${GROUP_ID} user1 && \
-    adduser -u ${USER_ID} -G user1 -D -h /home/user1 user1
+RUN (getent passwd ${USER_ID} && userdel -r "$(getent passwd ${USER_ID} | cut -d: -f1)" || true) && \
+    (getent group ${GROUP_ID} && groupdel "$(getent group ${GROUP_ID} | cut -d: -f1)" || true) && \
+    groupadd -g ${GROUP_ID} user1 && \
+    useradd -u ${USER_ID} -g user1 -m -d /home/user1 -s /bin/bash user1
 
 RUN mkdir /opt/template51
 WORKDIR /opt/template51
@@ -69,8 +71,10 @@ FROM $IMAGE_MVN AS builder
 # RUN apk add shadow # avoid this so we have less dependencies and necessities
 ARG USER_ID=1000
 ARG GROUP_ID=1000
-RUN addgroup -g ${GROUP_ID} user1 && \
-    adduser -u ${USER_ID} -G user1 -D -h /home/user1 user1
+RUN (getent passwd ${USER_ID} && userdel -r "$(getent passwd ${USER_ID} | cut -d: -f1)" || true) && \
+    (getent group ${GROUP_ID} && groupdel "$(getent group ${GROUP_ID} | cut -d: -f1)" || true) && \
+    groupadd -g ${GROUP_ID} user1 && \
+    useradd -u ${USER_ID} -g user1 -m -d /home/user1 -s /bin/bash user1
 
 
 RUN mkdir /opt/template51
