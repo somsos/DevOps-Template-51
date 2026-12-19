@@ -300,8 +300,10 @@ services:
         NEXUS_HTTP_PORT: ${NEXUS_HTTP_PORT}
     networks:
       - t51Net
-    volumes:
-      - ../app/back/back_utils.entrypoint.sh:/opt/back_utils.entrypoint.sh:ro
+# AVOID: As this run in a DinD volumes behave diff. so better putting everything
+# needed in the image, so the mental model es simpler.
+#   volumes:
+#     - ../app/back/back_utils.entrypoint.sh:/opt/back_utils.entrypoint.sh:ro
     environment:
       - NEXUS_IP=${NEXUS_IP}
       - NEXUS_HTTP_PORT=${NEXUS_HTTP_PORT}

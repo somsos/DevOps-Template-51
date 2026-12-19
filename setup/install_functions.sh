@@ -509,24 +509,6 @@ function add_project_ssh_public_key_to_docker_host_ssh_config {
 }
 
 
-
-function create_registry_auth {
-    is_env_file_loaded_or_exit_with_error
-    if [ ! -d $KEY_DIR ]; then
-        mkdir -p $KEY_DIR
-    fi
-    if [ -z $IMAGE_HTTPD ]; then
-        echo "[ERROR] IMAGE_HTTPD variable not found in $NEW_ENV_FILE file."
-        exit 1
-    fi
-    REGISTRY_AUTH_FILE="$KEY_DIR/registry.password"
-    if [ -f $REGISTRY_AUTH_FILE ]; then
-        echo "[INFO] Registry auth file already exists at $REGISTRY_AUTH_FILE."
-        return
-    fi
-    docker run --rm $IMAGE_HTTPD htpasswd -Bbn ${MY_USER} ${MY_PASS} > $REGISTRY_AUTH_FILE
-}
-
 function add_domain_to_hosts_file {
     if [ -z "$1" ]; then
         echo "[ERROR] Domain name is required as an argument to the add_domain_to_hosts_file function."
@@ -754,4 +736,67 @@ function start_app_frontend_service {
 
 
 
+function set_up_registry {
+    if [ -z "$MY_DOMAIN" ]; then
+        echo "[ERROR] MY_DOMAIN variable is not set. set_up_registry"
+        exit 1
+    fi
+    if [ -z "$NEXUS_REGISTRY_PORT" ]; then
+        echo "[ERROR] NEXUS_REGISTRY_PORT variable is not set. set_up_registry"
+        exit 1
+    fi
+    
+    DEMON_CONF="/etc/docker/daemon.json"
 
+    if [ -f $DEMON_CONF ]; then
+        sudo rm -f $DEMON_CONF.t51-backup
+        sudo mv $DEMON_CONF $DEMON_CONF.t51-backup
+        echo "[INFO] daemon.json backup to recreate"
+    fi
+
+    sudo touch $DEMON_CONF
+    sudo tee $DEMON_CONF > /dev/null << EOF
+{
+    "insecure-registries": [
+        "registry.$MY_DOMAIN:$NEXUS_REGISTRY_PORT"
+    ]
+}
+EOF
+    echo "[INFO] daemon.json created"
+
+    sudo systemctl restart docker &> /dev/null
+    echo "[INFO] docker restarted to get conf in $DEMON_CONF"
+
+}
+
+
+# DUPLICATED function in jenkins-entrypoint.sh and/or install_functions.sh
+function docker_login_to_registry {
+    if [ -z "$MY_USER" ]; then
+        echo "[ERROR] MY_USER variable is not set. docker_login_to_registry"
+        exit 1
+    fi
+    if [ -z "$MY_PASS" ]; then
+        echo "[ERROR] MY_PASS variable is not set. docker_login_to_registry"
+        exit 1
+    fi
+
+    DOCKER_CONFIG_PATH="${DOCKER_CONFIG:-$HOME/.docker}/config.json"            # install_functions.sh
+    #DOCKER_CONFIG_PATH="/var/jenkins_home/.docker/config.json"                 # FOR jenkins-entrypoint.sh
+    REGISTRY="registry.$MY_DOMAIN:$NEXUS_REGISTRY_PORT"
+
+    if grep -q "$REGISTRY" "$DOCKER_CONFIG_PATH" 2>/dev/null; then
+        echo "[INFO] Docker credentials for $REGISTRY already exist. Skipping login."
+    else
+        echo "$MY_PASS" | docker login "$REGISTRY" -u "$MY_USER" --password-stdin && {
+            echo "[INFO] Docker login successful."
+            if grep -q "$REGISTRY" "$DOCKER_CONFIG_PATH" 2>/dev/null; then
+                echo "[INFO] Docker credentials added in $DOCKER_CONFIG_PATH"
+            else 
+                echo "[WARN] Docker login success but credentials NOT added in $DOCKER_CONFIG_PATH"
+            fi
+        } || {
+            echo "[WARN] Docker login failed. Please check your credentials and registry status."
+        }
+    fi
+}

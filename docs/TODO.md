@@ -4,31 +4,38 @@
 
 - [ ] Create last offline version
   - [X] Create pre_initialized_nexus_mvn_npm.tar.gz for the new angular version
-  - [ ] Update t51devops.tar.xz
+  - [X] Update t51devops.tar.xz
+  - [X] In `front.dockerfile` in *npx ng build -c production --configuration=development*
+    remove the conf...=dev... because I temporally added it, to avoid the error of
+    "bundle initial exceeded maximum budget"
+    **Created other problem:** this version does not change the bundle name, and
+    after a deploy is cached the old app.
+  - [X] Make an install from 100% offline using just the ISO and toUpload folder
+  - [X] Fix Registry-actions
+  - [ ] `Backend-Tests` It's taking the CACHED layers
+    - In jenkins->back_utils containers `/opt/back_utils.entrypoint.sh` is a dir
+  - [ ] Create pipeline `SET-UP-HTTPS` 
+  - [ ] Complete docs of "Check Docker-Commands pipeline"
+
 
 
 - [ ] Check if it's viable to create the ssl/https offline test with pebble,
   it seems that it will work because when I tried without internet it tried to
   connect, but I'm not sure.
+  - [ ] Create a pipeline/script to setup https.
   - https://claude.ai/chat/69390065-faf3-4b67-969b-56dabad87618
 
+
+- [ ] Check the cache in http request of `tests-result.svg`, it happened me that
+      was caching it causing not showing the real result, maybe by changing the
+      `localhost_ip.conf` file to add header of `Cache-Control "no-cache, max-age=0"`
+
+- [ ] Create script/pipeline to create files to create a release to upload in Github or similar.
 
 
 - [ ] Update Java to avoid security issuie https://calif.io/java4shell
     grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E '^(avx512f|avx512bw|avx512vbmi|bmi2)$'
 
-- [ ] Update nginx to avoid new vulnerability.
-   - [ ] Check Nginx new vulnerability
-
-
-
-- [ ] In `front.dockerfile` in *npx ng build -c production --configuration=development*
-  remove the conf...=dev... because I temporally added it, to avoid the error of
-  "bundle initial exceeded maximum budget"
-
-
-- [ ] Fix Registry-actions
-- [ ] Complete docs of "Check Docker-Commands pipeline"
 
 - [ ] Create sets of steps to update an images.
 
@@ -36,11 +43,6 @@
   - [ ] Add section what did I learned here.
 
 - [ ] Deploy in a cloud server.
-- [ ] Create a pipeline/script/documentation to setup https.
-
-- [ ] Create script/pipeline to create files to create a release to upload in Github or similar.
-
-- [ ] MAYBE Remove confirm to continue in database
 
 
 - [ ] Create a package to publish to the public.
@@ -122,12 +124,6 @@
 
 - [ ] nexus consumes a lot of RAM (2.2Gb), Check replace it with
   [harbor](https://github.com/goharbor/harbor) and similar services.
-
-- [ ] Backend-Rollback When I make a push because I delete the last commit in a
-  rollback, the deploy pipeline is triggered, check the way to avoid this,
-  nothing happens in the deploy bad triggered because I ask for confirmation.
-
-- [ ] Test in redlap
 
 - [ ] Test in bluelap
 
@@ -442,6 +438,9 @@ posible.
     to use the new approach.
   - [X] Create the buildX inside the jenkins DinD container using the
     jenkins-entrypoint.sh, because it does not access to the host's buildx.
+- [X] Backend-Rollback When I make a push because I delete the last commit in a
+  rollback, the deploy pipeline is triggered, check the way to avoid this,
+  nothing happens in the deploy bad triggered because I ask for confirmation.
 - [X] Update pom.xml because i migrated from java21 to 25
 - [X] Updated the file IMAGE_*.tar files
 - [X] try to use the host network to reach nexus in the back jar build
@@ -471,6 +470,7 @@ posible.
   - [X] Fedora44 (is more for development).
 - [X] back and front and maybe DB, Put again the documentation together
 - [X] Update angular because it's giving errors because some deprecated deps
+- [X] Update nginx to avoid new vulnerability.
 
 
 

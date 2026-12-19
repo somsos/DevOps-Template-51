@@ -10,6 +10,8 @@ check_repository_state
 
 create_env_file_and_load_it
 
+set_up_registry
+
 download_save_and_load_image $IMAGE_T51JENKINS "IMAGE_T51JENKINS"
 download_save_and_load_image $IMAGE_JENKINS "IMAGE_JENKINS"
 download_save_and_load_image $IMAGE_GITEA "IMAGE_GITEA"
@@ -31,7 +33,7 @@ create_ssh_keys
 # root access required to add entries to ~/.ssh/config file.
 add_project_ssh_public_key_to_docker_host_ssh_config
 
-create_registry_auth
+# create_registry_auth
 
 # root access required to add entries to /etc/hosts file
 add_domain_to_hosts_file $MY_DOMAIN
@@ -39,11 +41,13 @@ add_domain_to_hosts_file api.$MY_DOMAIN
 add_domain_to_hosts_file gitea.$MY_DOMAIN
 add_domain_to_hosts_file jenkins.$MY_DOMAIN
 add_domain_to_hosts_file nexus.$MY_DOMAIN
+add_domain_to_hosts_file registry.$MY_DOMAIN
 
 docker compose up -d reverse-proxy
 start_and_check_health_devops_service gitea
-start_and_check_health_devops_service jenkins
 start_and_check_health_devops_service nexus
+docker_login_to_registry
+start_and_check_health_devops_service jenkins
 
 
 clone_repository $BACK_REPO ./app/back/source

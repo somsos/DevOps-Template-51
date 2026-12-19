@@ -136,9 +136,7 @@ curl http://api.$MY_DOMAIN/test | json_pp
 firefox -new-tab http://jenkins.$MY_DOMAIN/job/Backend-Tests
 
 # if the tests were successful, we can see the green badge in Gitea
-firefox -new-tab http://gitea.$MY_DOMAIN/$MY_USER/t51back
-# Option B: We can see it here
-curl http://nexus.$MY_DOMAIN/repository/public-files/images/tests-result.svg | grep '>Tests: Passing<'
+curl http://nexus.$MY_DOMAIN/repository/public-files/images/tests-result.svg | grep '>Tests:'
 ```
 
 ### Rollback Backend
@@ -288,22 +286,33 @@ firefox -new-tab http://jenkins.$MY_DOMAIN/job/Database-Backup/
 
 ## Check Registry-actions pipeline
 
+In the devMachine run the following commands
+
+Select an image and Upload it
+
 ```sh
-firefox -new-tab http://jenkins.$MY_DOMAIN/job/Registry-actions
+firefox -new-tab http://jenkins.example1-test.com/job/Registry-actions/build?delay=0sec
+#Step-1: From the select list click on: "front" or "back"
+#Step-2: Go to "Console output"
+#Step-3: Copy an image id 
+#Step-4: click on Input requested
+#Step-5: Paste the id in the first input and a version in the second one e.g. 1.0.1
 ```
 
-- Click on "Build with parameters" 
+Download image in the docker registry
 
-- From the select list click on: "front" or "back"
-
-- Go to "Console output"
-
-- Copy an image id 
-
-- click on Input requested
-
-- Paste the id in the first input and a version in the second one e.g. 1.0.1
-
+```sh
+docker pull registry.example1-test.com:5000/...NEW_TAG...
+# EXPECTED OUTPUT
+# back-v1: Pulling from ...
+# ............: Pull ........
+# ............: ...
+# Digest: ...
+# Status: Downloaded newer image for registry.example1-test.com:5000/....
+docker images | grep ":5000/"
+# EXPECTED OUTPUT
+#registry.example1-test.com:5000/t51back:back-v1   788b206c12e2        626MB          185MB
+```
 
 
 

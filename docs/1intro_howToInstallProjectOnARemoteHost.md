@@ -56,19 +56,21 @@ Google Cloud Platform, Contabo, etc with Ubuntu server 24.4 or similar.
 1, Download code and heavy dependencies
 
 ```shell
-# Check we have 16GB storage available "look for: mounted on: '/' "
-df -h
-
-HOST_P_ROOT=/home/$USER/my-project
 # Optional: If we downloaded the files in our developer machine.
 # DEV-LAP> HOST_USER=mario1
+# DEV-LAP> HOST_IP=192.168.43.8
 # DEV-LAP> HOST_P_ROOT=/home/$HOST_USER/my-project
 # DEV-LAP> DEV_P_ROOT=/home/mario/mine/p/t51
-# DEV-LAP> HOST_IP=192.168.43.8
 # DEV-LAP> ssh $HOST_USER@$HOST_IP "mkdir -vp $HOST_P_ROOT/dep_data/"
 # DEV-LAP> scp $DEV_P_ROOT/dep_data/toUpload/code.tar.xz $HOST_USER@$HOST_IP:$HOST_P_ROOT/
 # DEV-LAP> scp -r $DEV_P_ROOT/dep_data/toUpload/offlineDeps.tar.xz.a* $HOST_USER@$HOST_IP:$HOST_P_ROOT/dep_data/
 
+# Connect to remote server via ssh, and run the following
+ssh mario1@192.168.43.8
+# Check we have 16GB storage available "look for: mounted on: '/' "
+df -h
+
+HOST_P_ROOT=/home/$USER/my-project
 cd $HOST_P_ROOT
 
 curl -L -o $HOST_P_ROOT/code.tar.xz https://github.com/somsos/DevOps-Template-51/releases/download/0.11/code.tar.xz
@@ -108,11 +110,20 @@ sudo dpkg -i ./containerd.io_2.4.2-4~ubuntu.26.04~resolute_amd64.deb \
 
 
 # Debian
+su -
+cd $HOST_P_ROOT/dep_data/docker_installer_debian13/docker_deps
+sudo dpkg -i *.deb
+command -v nmcli git nc curl iptables sudo
+# It must print (each one in its own line: /usr/bin/nmcli  /usr/bin/nc  /usr/bin/curl /usr/sbin/iptables /usr/bin/sudo
+usermod -aG sudo mario1 # re-start the session to see the change applied
 cd $HOST_P_ROOT/dep_data/docker_installer_debian13
 sudo dpkg -i ./containerd.io_2.4.2-3~debian.13~trixie_amd64.deb \
   ./docker-ce_29.9.3-1~debian.13~trixie_amd64.deb \
   ./docker-ce-cli_29.9.3-1~debian.13~trixie_amd64.deb \
   ./docker-compose-plugin_5.7.0-1~debian.13~trixie_amd64.deb
+exit # (we exit from root)
+sudo timedatectl set-timezone America/Mexico_City
+timedatectl show --property=Timezone --value | sudo tee /etc/timezone
 
 
 # Alma10
@@ -257,6 +268,9 @@ docker run --rm --name temp-test hello-world
 
 ```shell
 cd $HOST_P_ROOT
+
+test -f .env.example && echo "OK" || echo "error" && test -f .env && echo "error, this file mustn't exist because it's generated." || echo "OK" 
+
 MY_ENV=test
 MY_DOMAIN="example1-$MY_ENV.com"
 MY_USER="${MY_ENV}User"
@@ -301,21 +315,18 @@ curl -s -o /dev/null -w "%{http_code}\n" http://nexus.$MY_DOMAIN
 curl -s -o /dev/null -w "%{http_code}\n" http://api.$MY_DOMAIN/swagger-ui/index.html
 # Frontend
 curl -s -o /dev/null -w "%{http_code}\n" http://$MY_DOMAIN
-# Registry
-curl -s -o /dev/null -w "%{http_code}\n" http://registry.$MY_DOMAIN
 # Database
 psql -U $MY_USER -h $HOST_IP -p 5001 -d ${MY_USER}1db -c "\dt"
+# Registry
+curl -s -o /dev/null -w "%{http_code}\n" http://registry.$MY_DOMAIN
 
 ```
 
-Optional, If we have few disk space we can delete de dep_data/IMAGES_* files,
-because it happened me, that jenkins pipelines stop working, because there was
-less than 1GB available.
+Optional, If we have few disk space we can delete  folder, because it happened
+me, that jenkins pipelines cause error, because I ran out of disk space.
 
 ```bash
-rm -rfv $HOST_P_ROOT/dep_data/
-
-df -h
+df -h --total | grep total && rm -rfv $HOST_P_ROOT/dep_data/ | tail && df -h --total | grep total
 ```
 
 

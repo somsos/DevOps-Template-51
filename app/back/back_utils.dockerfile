@@ -105,6 +105,9 @@ RUN chown -R user1:user1 /home/user1/.m2
 RUN chown -R user1:user1 /opt/template51
 USER user1
 
+# DO NOT include this file in a volume because it runs in a DinD
+COPY ./back_utils.entrypoint.sh /opt/back_utils.entrypoint.sh
+
 # ##############################################################################
 # IMPORTANT: For back_utils.dockerfile from this line to below must be commented
 # because the following commands are decided by the "back_utils.entrypoint.sh"

@@ -58,17 +58,13 @@ WORKDIR /app
 # Reuse downloaded dependencies
 COPY --from=downloader /app/node_modules /app/node_modules
 
-# CAREFUL: Just to be sure that bellow here is not cached, it happened me once
-#ARG CACHE_BUST=$(date -u +%s)
-#RUN echo $CACHE_BUST > /app/BUILD_DATE.txt
-
 COPY ./source .
 
 ARG BACK_URL
 RUN test -n "$BACK_URL" || (echo "ERROR: BACK_URL required." && exit 1)
 RUN sed -i "s|__BACK_URL__|${BACK_URL}|g" src/environments/environment.ts
 
-RUN npx ng build -c production --configuration=development
+RUN npx ng build -c production
 
 
 #

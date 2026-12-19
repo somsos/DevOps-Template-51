@@ -4,6 +4,7 @@
   - [Link domains (Optional)](#link-domains-optional)
   - [Approve Jenkins pipelines scrips](#approve-jenkins-pipelines-scrips)
   - [Clone repositories](#clone-repositories)
+  - [Setup docker auth](#setup-docker-auth)
 
 ## Link domains (Optional)
 
@@ -46,6 +47,9 @@ I'm using ssh public-private keys as auth process, so we need to copy the
 private key to the PC we want to clone from.
 
 ```shell
+# This command must fail now, because Gitea auth process requires a key we still not have.
+ssh -T git@gitea.$MY_DOMAIN
+
 # local: rm -fv ~/.ssh/${MY_USER}.priv &&  mv -v /home/mario/mine/p/t51/setup/secrets/ssh_key.priv ~/.ssh/${MY_USER}.priv
 scp -r -P22 ${HOST_USER}@${MY_DOMAIN}:$HOST_P_ROOT/setup/secrets/ssh_key.priv ~/.ssh/${MY_USER}.priv
 
@@ -60,9 +64,7 @@ Host gitea.${MY_DOMAIN}
 EOF
 
 # Now, We should be able to auth to the Gitea server
-
 ssh -T git@gitea.$MY_DOMAIN
-
 ```
 
 
@@ -70,6 +72,8 @@ Now we can clone the repositories
 
 ```shell
 git clone ssh://git@gitea.${MY_DOMAIN}:222/${MY_USER}/t51devops.git $DEV_P_ROOT
+
+test ! -f $DEV_P_ROOT/.env && echo "OK" || echo "ERROR, This file should not be included in the git repository, it has sensible data."
 
 git clone ssh://git@gitea.${MY_DOMAIN}:222/${MY_USER}/t51mig-db.git $DEV_P_ROOT/app/db/source
 
@@ -89,4 +93,35 @@ test -f $DEV_P_ROOT/app/front/source/package.json && echo "OK" || echo "ERROR, f
 
 ```
 
+
+## Setup docker auth
+
+
+
+```sh
+
+source $DEV_P_ROOT/.env
+
+test -f /home/mario/.docker/config.json && echo "OK" || echo "ERROR: config.json file not found" && \
+test ! -z "$MY_DOMAIN" && echo "OK" || echo "ERROR: MY_DOMAIN not found" && \
+test ! -z "$MY_USER" && echo "OK" || echo "ERROR: MY_USER not found" && \
+test ! -z "$MY_PASS" && echo "OK" || echo "ERROR: MY_PASS not found" && \
+test ! -z "$NEXUS_REGISTRY_PORT" && echo "OK" || echo "ERROR: NEXUS_REGISTRY_PORT not found"
+
+mv -vf /home/mario/.docker/config.json /home/mario/.docker/config.json.backup
+
+sudo tee /home/mario/.docker/config.json > /dev/null << EOF
+{
+    "insecure-registries": [
+        "registry.$MY_DOMAIN:$NEXUS_REGISTRY_PORT"
+    ]
+}
+EOF
+
+sudo systemctl restart docker
+
+echo "$MY_PASS" | docker login "registry.$MY_DOMAIN:$NEXUS_REGISTRY_PORT" -u "$MY_USER" --password-stdin
+# expected output 
+# Login Succeeded
+```
 

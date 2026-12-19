@@ -6,6 +6,7 @@
   - [How to setup SSL/HTTPS](#how-to-setup-sslhttps)
   - [build base-db-utils:latest image](#build-base-db-utilslatest-image)
   - [How to uninstall setup](#how-to-uninstall-setup)
+  - [Create toUploadFolder (code.tar.xz and offlineDeps.tar.xz.\* )](#create-touploadfolder-codetarxz-and-offlinedepstarxz-)
   - [How is --code.tar.xz-- and --t51devops.tar.xz-- created](#how-is---codetarxz---and---t51devopstarxz---created)
   - [How is --offlineDeps.tar.xz...-- file created](#how-is---offlinedepstarxz---file-created)
     - [Extraction](#extraction)
@@ -114,9 +115,28 @@ function t51uninstall {
   fi
 
   # delete the added host
-  #sudo nano ~/.ssh/config
-  #sudo nano ~/.ssh/known_hosts
-  #sudo nano /etc/hosts
+  sudo mv -f ~/.ssh/config ~/.ssh/config.backup
+  sudo touch ~/.ssh/config
+  
+  sudo mv -f ~/.ssh/known_hosts ~/.ssh/known_hosts.backup
+  sudo touch ~/.ssh/known_hosts
+
+  sudo mv -f /etc/docker/daemon.json /etc/docker/daemon.json.backup
+  sudo touch /etc/docker/daemon.json
+
+  sudo cp -f /etc/hosts /etc/hosts.backup
+  sudo sed -i '/\-test\.com/d' /etc/hosts
+  sudo sed -i '/\-local\.com/d' /etc/hosts
+  sudo sed -i '/api\./d' /etc/hosts
+  sudo sed -i '/gitea\./d' /etc/hosts
+  sudo sed -i '/jenkins\./d' /etc/hosts
+  sudo sed -i '/nexus\./d' /etc/hosts
+
+  DOCKER_AUTH_CONF_1="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
+  if [ -f "$DOCKER_AUTH_CONF_1" ]; then 
+    sudo mv -fv $DOCKER_AUTH_CONF_1 $DOCKER_AUTH_CONF_1.backup
+    # sudo touch $DOCKER_AUTH_CONF_1 # NOT REQUIRED
+  fi
 
   # restart
   sudo systemctl stop docker containerd.service docker.socket docker.service
@@ -139,8 +159,46 @@ t51uninstall
 
 
 
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
 
 
+## Create toUploadFolder (code.tar.xz and offlineDeps.tar.xz.* )
+
+
+
+
+
+
+
+
+
+
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
+
+----
+
+<!--
+
+■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+-->
 
 
 
@@ -258,6 +316,9 @@ wget https://download.docker.com/linux/debian/dists/trixie/pool/stable/amd64/con
 wget https://download.docker.com/linux/debian/dists/trixie/pool/stable/amd64/docker-ce_29.9.3-1~debian.13~trixie_amd64.deb
 wget https://download.docker.com/linux/debian/dists/trixie/pool/stable/amd64/docker-ce-cli_29.9.3-1~debian.13~trixie_amd64.deb
 wget https://download.docker.com/linux/debian/dists/trixie/pool/stable/amd64/docker-compose-plugin_5.7.0-1~debian.13~trixie_amd64.deb
+# In a debian13 with internet machine
+sudo apt-get update && sudo apt-get install --download-only -o Dir::State::status=/dev/null network-manager git netcat-openbsd curl iptables sudo
+cp /var/cache/apt/archives/*.deb .
 
 
 
@@ -278,14 +339,10 @@ wget https://download.docker.com/linux/fedora/44/x86_64/stable/Packages/docker-c
 wget https://download.docker.com/linux/fedora/44/x86_64/stable/Packages/docker-compose-plugin-5.7.0-1.fc44.x86_64.rpm
 
 
-# It's IMPORTANT to use the path "./*" because otherwise it will keep the paths
-# in the compressed file, making it confusing for who uncompress it, so this
-# way the files will be in the root.
-cd ./dep_data
-
 # Compress
+cd ./dep_data
 mkdir -v ../temp/
-tar --exclude='toUpload' cJf - ./* | split -b 1900M - ../temp/offlineDeps.tar.xz.
+tar cJf - ./* | split -b 1900M - ../temp/offlineDeps.tar.xz.
 mv -v ../temp/* ./toUpload
 rmdir -v ../temp
 ```
@@ -466,7 +523,9 @@ du -sh ./setup/nexus/vol-data
 # Create the file with the new dependencies
 cd ./setup/nexus/vol-data
 test -f ./etc/nexus.properties && echo "OK" || echo "ERROR"
-tar czf ../../../dep_data/pre_initialized_nexus_mvn_npm.tar.gz .
+# Just to be sure Check that the namefile match with the file is looked 
+# in install_functions.sh->install_nexus
+tar cJf ../../../dep_data/pre_initialized_nexus_mvn_npm.tar.xz .
 ```
 
 

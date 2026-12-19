@@ -218,11 +218,13 @@ function addRepo {
         
         if [[ "$1" = "$BACK_NAME"  ]]; then 
           BACK_TESTS_SVG="http://nexus.${MY_DOMAIN}/repository/public-files/images/tests-result.svg"
+          BACK_TESTS_PIPELINE="http://jenkins.${MY_DOMAIN}/job/Backend-Tests"
           BACK_README_FILE="$NEW_REPO_DIR/README.md"
           if [ ! -f $README_FILE ]; then
             echo "[ERROR] The README.md file in back repository does not exists"
           fi
-          sed -i "s|src=\"■■■\"|src=\"$BACK_TESTS_SVG\"|g" $BACK_README_FILE
+          sed -i "s|src=\"■■svg■■\"|src=\"$BACK_TESTS_SVG\"|g" $BACK_README_FILE
+          sed -i "s|src=\"■■pipeline■■\"|src=\"$BACK_TESTS_PIPELINE\"|g" $BACK_README_FILE
         fi
 
         # Create first commit
